@@ -123,12 +123,45 @@
 
       <!-- Tab 4: Academic Calendar -->
       <section class="panel" id="panel-calendar">
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-tonal btn-full" id="refresh-cal-btn" data-i18n="btn_refresh_cal">Refresh Calendar</button>
+          <button class="icon-btn pill-text" id="export-ics-btn" style="height: 40px;" data-i18n="btn_export">Export .ics</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="margin-bottom: 6px;">
+            <a href="https://www.usu.ac.id/id/pendidikan/kalender-akademik" target="_blank" id="cal-ay-title" style="color: var(--md-text); font-weight: 650; font-size: 14px; text-decoration: none;">Kalender Akademik USU ↗</a>
+          </div>
+          <div class="brand-sub" id="cal-ay-meta" style="margin-bottom: 12px;">—</div>
+
+          <div id="cal-ongoing-slot" style="margin-bottom: 14px;"></div>
+
+          <div class="cal-month-bar">
+            <button class="icon-btn" id="cal-prev-month" aria-label="Previous Month">‹</button>
+            <span class="cal-month-title" id="cal-month-label">—</span>
+            <button class="icon-btn" id="cal-next-month" aria-label="Next Month">›</button>
+          </div>
+          <div class="cal-weekdays" id="cal-weekdays"></div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div id="cal-day-detail" class="cal-day-detail" style="display: none;"></div>
+        </div>
+
         <div class="card">
           <div class="card-header">
-            <span class="card-title" data-i18n="cal_title">Academic Schedule</span>
-            <button class="icon-btn pill-text" id="export-ics-btn" data-i18n="btn_export">Export .ics</button>
+            <span class="card-title" data-i18n="cal_filters">Categories</span>
           </div>
-          <div class="list" id="calendar-list"></div>
+          <div class="cal-filters" id="cal-filters"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" data-i18n="cal_upcoming">Upcoming Agenda</span>
+          </div>
+          <div id="calendar-list"></div>
+          <details class="cal-past" id="cal-past-wrap" style="display: none;">
+            <summary id="cal-past-summary">Past events</summary>
+            <div id="cal-past-list"></div>
+          </details>
         </div>
       </section>
 

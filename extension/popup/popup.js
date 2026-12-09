@@ -10,6 +10,30 @@ const GRADES = [
   { code: "E", pts: 0.0 },
 ];
 
+const CAL_CATEGORIES = [
+  { key: "libur", color: "#ef4444", en: "Holidays & Leave", id: "Libur & Cuti", defaultOn: true },
+  { key: "kuliah", color: "#22c55e", en: "Lectures & Exams", id: "Perkuliahan & Ujian", defaultOn: true },
+  { key: "registrasi", color: "#60a5fa", en: "Registration & KRS", id: "Registrasi & KRS", defaultOn: false },
+  { key: "wisuda", color: "#c084fc", en: "Dies Natalis & Graduation", id: "Dies Natalis & Wisuda", defaultOn: false },
+  { key: "antara", color: "#f59e0b", en: "Short Semester", id: "Semester Antara", defaultOn: false },
+  { key: "mbkm", color: "#2dd4bf", en: "MBKM", id: "MBKM", defaultOn: false },
+];
+
+const MONTHS = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  id: ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+};
+
+const SHORT_MONTHS = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
+};
+
+const WEEKDAYS = {
+  en: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
+  id: ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"],
+};
+
 const I18N = {
   en: {
     credits: "Credits",
@@ -25,8 +49,15 @@ const I18N = {
     total_sks: "Total SKS",
     sim_title: "Interactive Simulator",
     sim_rust: "Computed in Rust",
-    cal_title: "Academic Schedule",
+    btn_refresh_cal: "Refresh Calendar",
     btn_export: "Export .ics",
+    cal_filters: "Categories",
+    cal_upcoming: "Upcoming Agenda",
+    ongoing_kicker: "ONGOING NOW",
+    ongoing_tag: "ongoing",
+    today_tag: "TODAY",
+    ends_left: (d, n) => `ends ${d} · <strong>${n} days left</strong>`,
+    past_label: (n) => `Past events (${n})`,
     lang_title: "Language",
     about_title: "About & Credits",
     about_desc: "Open-source Rust/WASM academic companion for USU students.",
@@ -62,8 +93,15 @@ const I18N = {
     total_sks: "Total SKS",
     sim_title: "Simulasi Nilai Interaktif",
     sim_rust: "Dihitung di Rust",
-    cal_title: "Kalender Akademik",
+    btn_refresh_cal: "Muat Ulang Data",
     btn_export: "Ekspor .ics",
+    cal_filters: "Kategori",
+    cal_upcoming: "Agenda Berikutnya",
+    ongoing_kicker: "SEDANG BERLANGSUNG",
+    ongoing_tag: "berlangsung",
+    today_tag: "HARI INI",
+    ends_left: (d, n) => `berakhir ${d} · <strong>${n} hari lagi</strong>`,
+    past_label: (n) => `Sudah lewat (${n})`,
     lang_title: "Bahasa",
     about_title: "Tentang & Kredit",
     about_desc: "Pendamping akademik open-source berbasis Rust/WASM untuk mahasiswa USU.",
@@ -87,6 +125,7 @@ const I18N = {
   },
 };
 
+const nowDate = new Date();
 let state = {
   privacy: false,
   lang: "en",
@@ -95,8 +134,75 @@ let state = {
   gpa: null,
   cgpa: null,
   semesterName: "Current Semester",
+  calTitle: "Kalender Akademik USU",
+  calAy: "",
+  calUpdatedAt: null,
   calendar: [],
+  calYear: nowDate.getFullYear(),
+  calMonth: nowDate.getMonth(),
+  selectedDay: null,
+  enabledCats: new Set(CAL_CATEGORIES.filter((c) => c.defaultOn).map((c) => c.key)),
 };
+
+function classifyEvent(title, rawCat) {
+  if (rawCat && CAL_CATEGORIES.some((c) => c.key === rawCat)) return rawCat;
+  const t = String(title || "").toLowerCase();
+  if (/libur|cuti|natal|tahun baru|idul|imlek|nyepi|waisak|isra|buruh|pancasila|jum.?at agung|kenaikan/.test(t)) return "libur";
+  if (/krs|registrasi|ukt|pembayaran|daftar ulang/.test(t)) return "registrasi";
+  if (/wisuda|dies natalis/.test(t)) return "wisuda";
+  if (/semester antara/.test(t)) return "antara";
+  if (/mbkm/.test(t)) return "mbkm";
+  return "kuliah";
+}
+
+function parseOfficialEvents(calData) {
+  const sections = calData?.section_events;
+  if (!Array.isArray(sections)) return [];
+  const out = [];
+  for (const item of sections) {
+    if (Array.isArray(item.events)) {
+      for (const ev of item.events) {
+        const start = String(ev.start_date || ev.start || "").slice(0, 10);
+        const end = String(ev.end_date || ev.end || start).slice(0, 10);
+        if (start.length === 10) {
+          out.push({ title: ev.title || ev.name || "Event", start, end, category: classifyEvent(ev.title || ev.name, ev.category) });
+        }
+      }
+    } else {
+      const start = String(item.start_date || item.start || "").slice(0, 10);
+      const end = String(item.end_date || item.end || start).slice(0, 10);
+      if (start.length === 10) {
+        out.push({ title: item.title || item.name || "Event", start, end, category: classifyEvent(item.title || item.name, item.category) });
+      }
+    }
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+function fmtShortDate(iso) {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d} ${SHORT_MONTHS[state.lang][m - 1]}`;
+}
+
+function fmtRange(start, end) {
+  if (start === end) return fmtShortDate(start);
+  const [, sm, sd] = start.split("-").map(Number);
+  const [, em, ed] = end.split("-").map(Number);
+  if (sm === em) return `${sd}–${ed} ${SHORT_MONTHS[state.lang][sm - 1]}`;
+  return `${sd} ${SHORT_MONTHS[state.lang][sm - 1]}–${ed} ${SHORT_MONTHS[state.lang][em - 1]}`;
+}
+
+function todayIso() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function catColor(key) {
+  return CAL_CATEGORIES.find((c) => c.key === key)?.color || "#22c55e";
+}
 
 async function boot() {
   await init();
@@ -110,7 +216,7 @@ async function boot() {
   setupSettings();
   setupCensor();
   setupSurvey();
-  setupCalendarExport();
+  setupCalendarControls();
   await loadStorage();
 }
 
@@ -126,6 +232,7 @@ function applyLanguage(lang) {
   });
   renderKhs();
   updatePendingBadge();
+  renderCalendar();
 }
 
 function setupNav() {
@@ -241,9 +348,36 @@ function setupSurvey() {
   });
 }
 
-function setupCalendarExport() {
+function setupCalendarControls() {
+  document.getElementById("cal-prev-month")?.addEventListener("click", () => {
+    state.calMonth--;
+    if (state.calMonth < 0) {
+      state.calMonth = 11;
+      state.calYear--;
+    }
+    state.selectedDay = null;
+    renderCalendar();
+  });
+
+  document.getElementById("cal-next-month")?.addEventListener("click", () => {
+    state.calMonth++;
+    if (state.calMonth > 11) {
+      state.calMonth = 0;
+      state.calYear++;
+    }
+    state.selectedDay = null;
+    renderCalendar();
+  });
+
+  document.getElementById("refresh-cal-btn")?.addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "SATU_PLUS_REFRESH_CALENDAR" }, () => {
+      setTimeout(loadStorage, 500);
+    });
+  });
+
   document.getElementById("export-ics-btn")?.addEventListener("click", () => {
-    const tuples = state.calendar.map((ev) => [ev.title, ev.start, ev.end]);
+    const visible = state.calendar.filter((ev) => state.enabledCats.has(ev.category));
+    const tuples = visible.map((ev) => [ev.title, ev.start, ev.end]);
     const ics = generate_ics(JSON.stringify(tuples));
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -256,7 +390,7 @@ function setupCalendarExport() {
 }
 
 async function loadStorage() {
-  const store = await chrome.storage.local.get(["khsData", "privacyMode", "lang", "previewCalendar"]);
+  const store = await chrome.storage.local.get(["khsData", "privacyMode", "lang", "officialCalendar"]);
   state.privacy = Boolean(store.privacyMode);
   syncCensorUI();
 
@@ -273,16 +407,15 @@ async function loadStorage() {
     }));
   }
 
-  state.calendar = store.previewCalendar || [
-    { title: "Course Registration (KRS)", start: "2026-08-10", end: "2026-08-21" },
-    { title: "Midterm Exams (UTS)", start: "2026-10-12", end: "2026-10-23" },
-    { title: "Final Exams (UAS)", start: "2026-12-07", end: "2026-12-18" },
-    { title: "Final Grading Window", start: "2026-12-19", end: "2026-12-30" },
-  ];
+  if (store.officialCalendar?.data) {
+    state.calTitle = store.officialCalendar.title || "Kalender Akademik USU";
+    state.calAy = store.officialCalendar.academic_year || store.officialCalendar.data.academic_year || "";
+    state.calUpdatedAt = store.officialCalendar.at || Date.now();
+    state.calendar = parseOfficialEvents(store.officialCalendar.data);
+  }
 
   applyLanguage(store.lang || "en");
   renderSim();
-  renderCalendar();
 }
 
 function updatePendingBadge() {
@@ -361,18 +494,167 @@ function renderSim() {
 }
 
 function renderCalendar() {
-  const list = document.getElementById("calendar-list");
-  list.innerHTML = "";
-  for (const ev of state.calendar) {
-    const row = document.createElement("div");
-    row.className = "course-row";
-    row.innerHTML = `
-      <div>
-        <div class="course-name">${ev.title}</div>
-        <div class="course-meta">${ev.start} → ${ev.end}</div>
+  const dict = I18N[state.lang];
+  const today = todayIso();
+  const visible = state.calendar.filter((ev) => state.enabledCats.has(ev.category));
+
+  // Header
+  const ayTitle = document.getElementById("cal-ay-title");
+  if (ayTitle) ayTitle.textContent = `${state.calTitle} ↗`;
+  const ayMeta = document.getElementById("cal-ay-meta");
+  if (ayMeta) ayMeta.textContent = state.calAy ? `T.A. ${state.calAy} · usu.ac.id` : "usu.ac.id/id/pendidikan/kalender-akademik";
+
+  // Ongoing Hero Card
+  const ongoingSlot = document.getElementById("cal-ongoing-slot");
+  const active = visible.find((ev) => ev.start <= today && ev.end >= today);
+  if (active) {
+    const startMs = Date.parse(active.start);
+    const endMs = Date.parse(active.end);
+    const nowMs = Date.parse(today);
+    const totalDays = Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
+    const elapsed = Math.max(1, Math.round((nowMs - startMs) / 86400000) + 1);
+    const left = Math.max(0, Math.round((endMs - nowMs) / 86400000));
+    const pct = Math.min(100, Math.round((elapsed / totalDays) * 100));
+    ongoingSlot.innerHTML = `
+      <div class="cal-hero">
+        <div class="cal-hero-kicker">${dict.ongoing_kicker}</div>
+        <div class="cal-hero-title">${active.title}</div>
+        <div class="cal-progress-track"><div class="cal-progress-fill" style="width:${pct}%"></div></div>
+        <div class="cal-hero-meta">${dict.ends_left(fmtShortDate(active.end), left)}</div>
       </div>
     `;
-    list.appendChild(row);
+  } else {
+    ongoingSlot.innerHTML = "";
+  }
+
+  // Month Grid
+  document.getElementById("cal-month-label").textContent = `${MONTHS[state.lang][state.calMonth]} ${state.calYear}`;
+  document.getElementById("cal-weekdays").innerHTML = WEEKDAYS[state.lang].map((w) => `<div>${w}</div>`).join("");
+
+  const firstDay = new Date(state.calYear, state.calMonth, 1);
+  const offset = (firstDay.getDay() + 6) % 7; // Monday-first
+  const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+  const grid = document.getElementById("cal-grid");
+  grid.innerHTML = "";
+
+  for (let i = 0; i < offset; i++) {
+    const empty = document.createElement("div");
+    empty.className = "cal-day empty";
+    grid.appendChild(empty);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${state.calYear}-${String(state.calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const dayEvents = visible.filter((ev) => ev.start <= iso && ev.end >= iso);
+    const uniqueCats = [...new Set(dayEvents.map((e) => e.category))].slice(0, 3);
+    const btn = document.createElement("button");
+    btn.className = `cal-day${iso === today ? " today" : ""}${iso === state.selectedDay ? " selected" : ""}`;
+    btn.innerHTML = `
+      <span>${d}</span>
+      <span class="cal-bars">${uniqueCats.map((c) => `<span class="cal-bar" style="background:${catColor(c)}"></span>`).join("")}</span>
+    `;
+    btn.addEventListener("click", () => {
+      state.selectedDay = state.selectedDay === iso ? null : iso;
+      renderCalendar();
+    });
+    grid.appendChild(btn);
+  }
+
+  // Day Detail Popover
+  const detailEl = document.getElementById("cal-day-detail");
+  if (state.selectedDay) {
+    const dayEvs = visible.filter((ev) => ev.start <= state.selectedDay && ev.end >= state.selectedDay);
+    detailEl.style.display = "block";
+    const isToday = state.selectedDay === today;
+    detailEl.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong>${fmtShortDate(state.selectedDay)}</strong>
+        ${isToday ? `<span class="badge-count">${dict.today_tag}</span>` : ""}
+      </div>
+      ${
+        dayEvs.length
+          ? dayEvs
+              .map(
+                (ev) => `
+          <div class="agenda-row">
+            <div class="agenda-left">
+              <span class="cal-dot" style="background:${catColor(ev.category)}"></span>
+              <span>${ev.title}</span>
+            </div>
+            <div class="agenda-right">
+              <span>${fmtRange(ev.start, ev.end)}</span>
+              ${ev.start <= today && ev.end >= today ? `<span class="tag-live">${dict.ongoing_tag}</span>` : ""}
+            </div>
+          </div>`
+              )
+              .join("")
+          : `<div class="course-meta">—</div>`
+      }
+    `;
+  } else {
+    detailEl.style.display = "none";
+  }
+
+  // Category Filters
+  const filtersEl = document.getElementById("cal-filters");
+  filtersEl.innerHTML = "";
+  for (const cat of CAL_CATEGORIES) {
+    const label = document.createElement("label");
+    label.className = "cal-filter-row";
+    label.innerHTML = `
+      <span class="cal-filter-left">
+        <span class="cal-dot" style="background:${cat.color}"></span>
+        <span>${cat[state.lang]}</span>
+      </span>
+      <input type="checkbox" ${state.enabledCats.has(cat.key) ? "checked" : ""} />
+    `;
+    label.querySelector("input").addEventListener("change", (e) => {
+      if (e.target.checked) state.enabledCats.add(cat.key);
+      else state.enabledCats.delete(cat.key);
+      renderCalendar();
+    });
+    filtersEl.appendChild(label);
+  }
+
+  // Upcoming & Past Agenda
+  const upcoming = visible.filter((ev) => ev.end >= today);
+  const past = visible.filter((ev) => ev.end < today);
+
+  const list = document.getElementById("calendar-list");
+  list.innerHTML = upcoming
+    .map(
+      (ev) => `
+    <div class="agenda-row">
+      <div class="agenda-left">
+        <span class="cal-dot" style="background:${catColor(ev.category)}"></span>
+        <span style="${ev.start <= today ? "font-weight:650;" : ""}">${ev.title}</span>
+      </div>
+      <div class="agenda-right">
+        <span>${fmtRange(ev.start, ev.end)}</span>
+        ${ev.start <= today ? `<span class="tag-live">${dict.ongoing_tag}</span>` : ""}
+      </div>
+    </div>`
+    )
+    .join("");
+
+  const pastWrap = document.getElementById("cal-past-wrap");
+  if (past.length) {
+    pastWrap.style.display = "block";
+    document.getElementById("cal-past-summary").textContent = dict.past_label(past.length);
+    document.getElementById("cal-past-list").innerHTML = past
+      .map(
+        (ev) => `
+      <div class="agenda-row" style="opacity:0.65;">
+        <div class="agenda-left">
+          <span class="cal-dot" style="background:${catColor(ev.category)}"></span>
+          <span>${ev.title}</span>
+        </div>
+        <div class="agenda-right"><span>${fmtRange(ev.start, ev.end)}</span></div>
+      </div>`
+      )
+      .join("");
+  } else {
+    pastWrap.style.display = "none";
   }
 }
 
