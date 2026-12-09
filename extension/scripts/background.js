@@ -161,6 +161,8 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     queue = queue.then(() => processKhs(msg.payload, sender.tab.url || null));
   } else if (msg.type === "SATU_PLUS_PERIOD") {
     queue = queue.then(() => processPeriod(msg.payload));
+  } else if (msg.type === "SATU_PLUS_SCHEDULE" && Array.isArray(msg.payload?.data)) {
+    queue = queue.then(() => chrome.storage.local.set({ weeklySchedule: msg.payload.data }));
   } else if (msg.type === "SATU_PLUS_REFRESH_KHS" && sender.tab.id != null) {
     const id = msg.semesterId;
     const q = typeof id === "string" && /^[0-9a-f]{24}$/i.test(id) ? `?semester_id=${id}` : "";

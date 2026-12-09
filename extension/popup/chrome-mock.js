@@ -4,6 +4,27 @@
   const store = {
     privacyMode: false,
     lang: "en",
+    weeklySchedule: [
+      {
+        day: "Senin",
+        data: [
+          { time_start: "08:00", time_end: "10:30", course_name: "Proyek Perangkat Lunak", course_code: "ILK4107", class_name: "A", credits: 3, room_name: "D-104", building_location: "Fakultas Ilmu Komputer dan Teknologi Informasi" },
+          { time_start: "10:30", time_end: "13:00", course_name: "Computer Vision", course_code: "ILK4105", class_name: "A", credits: 3, room_name: "D-101", building_location: "Fakultas Ilmu Komputer dan Teknologi Informasi" },
+        ],
+      },
+      {
+        day: "Rabu",
+        data: [
+          { time_start: "10:30", time_end: "13:00", course_name: "Human Computer Interaction", course_code: "ILK4106", class_name: "A", credits: 3, room_name: "D-102", building_location: "Fakultas Ilmu Komputer dan Teknologi Informasi" },
+        ],
+      },
+      {
+        day: "Kamis",
+        data: [
+          { time_start: "13:30", time_end: "16:00", course_name: "Deep Learning", course_code: "ILK4109", class_name: "A", credits: 3, room_name: "D-103", building_location: "Fakultas Ilmu Komputer dan Teknologi Informasi" },
+        ],
+      },
+    ],
     khsData: {
       data: {
         semester_id: "69782e5282861e6ba095a14d",

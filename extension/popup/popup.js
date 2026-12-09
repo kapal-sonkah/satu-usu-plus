@@ -77,6 +77,8 @@ const I18N = {
     nav_profile: "Profile",
     profile_title: "Student Profile",
     profile_classes: "Courses, Lecturers & Rooms",
+    sched_title: "Class Schedule",
+    sched_empty: "No classes scheduled for this day.",
     pending_badge: (n) => `${n} pending`,
     courses_count: (n) => `${n} courses`,
     status_batch_ok: (n) => `Opened & queued autofill for ${n} pending course surveys.`,
@@ -124,6 +126,8 @@ const I18N = {
     nav_profile: "Profil",
     profile_title: "Profil Mahasiswa",
     profile_classes: "Mata Kuliah, Dosen & Ruang",
+    sched_title: "Jadwal Kuliah",
+    sched_empty: "Tidak ada jadwal kuliah di hari ini.",
     pending_badge: (n) => `${n} belum diisi`,
     courses_count: (n) => `${n} matkul`,
     status_batch_ok: (n) => `Berhasil membuka & menyiapkan autofill untuk ${n} survei matkul.`,
@@ -171,6 +175,8 @@ const I18N = {
     nav_profile: "Profil",
     profile_title: "Profil Mahasiswa",
     profile_classes: "Matkul, Dosen & Ruangan",
+    sched_title: "Jadwal Kuliah",
+    sched_empty: "Kosong, gak ada kuliah hari ini.",
     pending_badge: (n) => `${n} belum diisi`,
     courses_count: (n) => `${n} matkul`,
     status_batch_ok: (n) => `Aman, udah dibuka & disiapin autofill buat ${n} survei matkul.`,
@@ -201,6 +207,8 @@ let state = {
   calMonth: nowDate.getMonth(),
   selectedDay: null,
   enabledCats: new Set(CAL_CATEGORIES.filter((c) => c.defaultOn).map((c) => c.key)),
+  weeklySchedule: [],
+  schedDayIdx: (nowDate.getDay() + 6) % 7,
 };
 
 function classifyEvent(title, rawCat) {
@@ -483,9 +491,10 @@ function setupCalendarControls() {
 }
 
 async function loadStorage() {
-  const store = await chrome.storage.local.get(["khsData", "privacyMode", "lang", "officialCalendar"]);
+  const store = await chrome.storage.local.get(["khsData", "privacyMode", "lang", "officialCalendar", "weeklySchedule"]);
   state.privacy = Boolean(store.privacyMode);
   syncCensorUI();
+  if (Array.isArray(store.weeklySchedule)) state.weeklySchedule = store.weeklySchedule;
 
   const khs = store.khsData?.data;
   if (khs && Array.isArray(khs.course_classes)) {
@@ -589,7 +598,66 @@ function renderSim() {
   recalcSim();
 }
 
+function renderSchedule() {
+  const daysEl = document.getElementById("sched-days");
+  const listEl = document.getElementById("sched-list");
+  if (!daysEl || !listEl) return;
+
+  const dayNamesId = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+  const dayNamesEn = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const labels = WEEKDAYS[state.lang];
+
+  const byDay = Array.from({ length: 7 }, () => []);
+  for (const entry of state.weeklySchedule) {
+    const raw = String(entry.day || "").toLowerCase();
+    let idx = dayNamesId.findIndex((d) => d.toLowerCase() === raw);
+    if (idx < 0) idx = dayNamesEn.findIndex((d) => d.toLowerCase() === raw);
+    if (idx >= 0 && Array.isArray(entry.data)) byDay[idx].push(...entry.data);
+  }
+
+  daysEl.innerHTML = "";
+  labels.forEach((lbl, idx) => {
+    const btn = document.createElement("button");
+    btn.className = `sched-day-btn${byDay[idx].length ? " has-class" : ""}${idx === state.schedDayIdx ? " active" : ""}`;
+    btn.textContent = lbl;
+    btn.addEventListener("click", () => {
+      state.schedDayIdx = idx;
+      renderSchedule();
+    });
+    daysEl.appendChild(btn);
+  });
+
+  const classes = byDay[state.schedDayIdx] || [];
+  listEl.innerHTML = "";
+  if (!classes.length) {
+    listEl.innerHTML = `<div class="course-meta">${I18N[state.lang].sched_empty}</div>`;
+    return;
+  }
+
+  for (const k of classes) {
+    const start = k.time_start || k.start_time || "";
+    const end = k.time_end || k.end_time || "";
+    const timeStr = start && end ? `${start} – ${end}` : k.time || "—";
+    const room = [k.room_name || k.room, k.building_location].filter(Boolean).join(" · ") || "—";
+    const meta = [k.course_code, k.class_name ? `Kelas ${k.class_name}` : "", k.credits ? `${k.credits} SKS` : ""].filter(Boolean).join(" · ");
+
+    const row = document.createElement("div");
+    row.className = "course-row";
+    row.style.flexDirection = "column";
+    row.style.alignItems = "flex-start";
+    row.style.gap = "3px";
+    row.innerHTML = `
+      <div class="course-meta" style="color: var(--md-primary-bright); font-weight: 600;">🕒 ${timeStr}</div>
+      <div class="course-name">${k.course_name || k.name || "—"}</div>
+      ${meta ? `<div class="course-meta">${meta}</div>` : ""}
+      <div class="course-meta">🏫 ${room}</div>
+    `;
+    listEl.appendChild(row);
+  }
+}
+
 function renderProfile() {
+  renderSchedule();
   const nameEl = document.getElementById("profile-name");
   const nimEl = document.getElementById("profile-nim-major");
   const semEl = document.getElementById("profile-sem-meta");
