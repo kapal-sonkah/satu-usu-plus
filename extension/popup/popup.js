@@ -23,9 +23,13 @@ let state = {
 async function boot() {
   await init();
   const badge = document.getElementById("wasm-badge");
-  if (badge) badge.textContent = `Rust/WASM v${version()} • Local-first`;
+  const ver = version();
+  if (badge) badge.textContent = `Rust/WASM v${ver} • Local-first`;
+  const settingsVer = document.getElementById("settings-version");
+  if (settingsVer) settingsVer.textContent = `v${ver}`;
 
   setupNav();
+  setupSettings();
   setupPrivacy();
   setupSurvey();
   setupCalendarExport();
@@ -36,9 +40,32 @@ function setupNav() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.tab;
+      document.getElementById("settings-btn")?.classList.remove("active");
       document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b === btn));
       document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${target}`));
     });
+  });
+}
+
+function setupSettings() {
+  const btn = document.getElementById("settings-btn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const panel = document.getElementById("panel-settings");
+    const opening = !panel.classList.contains("active");
+    if (opening) {
+      document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p === panel));
+      btn.classList.add("active");
+    } else {
+      btn.classList.remove("active");
+      document.querySelector('.nav-item[data-tab="khs"]')?.click();
+    }
+  });
+
+  document.getElementById("clear-data-btn")?.addEventListener("click", () => {
+    if (chrome.storage.local.clear) chrome.storage.local.clear();
+    location.reload();
   });
 }
 

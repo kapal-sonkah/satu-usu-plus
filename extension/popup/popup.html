@@ -16,7 +16,10 @@
           <div class="brand-sub" id="wasm-badge">Rust/WASM • Local-first</div>
         </div>
       </div>
-      <button class="icon-btn" id="privacy-btn" title="Toggle Privacy Mode">Privacy</button>
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <button class="icon-btn" id="privacy-btn" title="Toggle Privacy Mode">Privacy</button>
+        <button class="icon-btn" id="settings-btn" title="Settings & Credits" aria-label="Settings">⚙</button>
+      </div>
     </header>
 
     <main class="content">
@@ -113,10 +116,47 @@
         </div>
       </section>
 
-      <footer class="footer">
-        <a href="https://github.com/kapal-sonkah/satu-usu-plus" target="_blank">Kapal Sonkah</a>
-        &middot; Open Source (MIT)
-      </footer>
+      <!-- Settings & Credits Panel (toggled from topbar gear icon) -->
+      <section class="panel" id="panel-settings">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">About & Credits</span>
+            <span class="brand-sub" id="settings-version">v0.1.0</span>
+          </div>
+          <div class="list">
+            <div class="course-row">
+              <div>
+                <div class="course-name">SATU USU Plus</div>
+                <div class="course-meta">Open-source Rust/WASM academic companion for USU students.</div>
+              </div>
+            </div>
+            <div class="course-row">
+              <div>
+                <div class="course-name">Maintained by Kapal Sonkah</div>
+                <div class="course-meta">Independent, non-profit open-source project under MIT License.</div>
+              </div>
+            </div>
+            <div class="course-row">
+              <div>
+                <div class="course-name">Public Repository</div>
+                <div class="course-meta">
+                  <a href="https://github.com/kapal-sonkah/satu-usu-plus" target="_blank" style="color: var(--md-primary); text-decoration: none;">github.com/kapal-sonkah/satu-usu-plus</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Privacy & Data</span>
+          </div>
+          <p class="course-meta" style="margin-bottom: 12px;">
+            All KHS, schedule, and preference data stays locally in your browser (<code>chrome.storage.local</code>). Zero telemetry, zero external servers.
+          </p>
+          <button class="btn btn-tonal btn-full" id="clear-data-btn">Clear Local Cache</button>
+        </div>
+      </section>
     </main>
 
     <nav class="navbar">
