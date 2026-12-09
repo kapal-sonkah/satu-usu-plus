@@ -43,7 +43,8 @@ const I18N = {
     pending_badge: (n) => `${n} pending`,
     courses_count: (n) => `${n} courses`,
     status_batch_ok: (n) => `Opened & queued autofill for ${n} pending course surveys.`,
-    status_single_ok: (n) => `Filled ${n} questions cleanly.`,
+    status_single_ok: (n, val) => (val ? `Filled ${n} questions with score ${val}.` : `Filled ${n} questions cleanly.`),
+    status_reset_ok: "Form reset triggered.",
     status_open_satu: "Open a SATU USU KHS or survey page first.",
     survey_required: "Survey",
   },
@@ -79,7 +80,8 @@ const I18N = {
     pending_badge: (n) => `${n} belum diisi`,
     courses_count: (n) => `${n} matkul`,
     status_batch_ok: (n) => `Berhasil membuka & menyiapkan autofill untuk ${n} survei matkul.`,
-    status_single_ok: (n) => `Berhasil mengisi ${n} pertanyaan.`,
+    status_single_ok: (n, val) => (val ? `Berhasil mengisi ${n} pertanyaan dengan nilai ${val}.` : `Berhasil mengisi ${n} pertanyaan.`),
+    status_reset_ok: "Form berhasil di-reset.",
     status_open_satu: "Buka halaman KHS atau survei SATU USU dulu.",
     survey_required: "Isi Survei",
   },
@@ -203,7 +205,8 @@ function sendSurveyAction(payload, isBatch = false) {
         return showSurveyStatus(dict.status_open_satu);
       }
       if (isBatch) showSurveyStatus(dict.status_batch_ok(res.count ?? 0));
-      else showSurveyStatus(dict.status_single_ok(res.count ?? 0));
+      else if (payload.action === "reset") showSurveyStatus(dict.status_reset_ok);
+      else showSurveyStatus(dict.status_single_ok(res.count ?? 0, payload.value));
     });
   });
 }
@@ -220,8 +223,13 @@ function setupSurvey() {
     sendSurveyAction({ action: "batch_all", config }, true);
   });
 
-  document.querySelectorAll("[data-survey-uniform]").forEach((btn) => {
+  const uniformBtns = document.querySelectorAll("[data-survey-uniform]");
+  uniformBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
+      uniformBtns.forEach((b) => {
+        b.classList.toggle("btn-primary", b === btn);
+        b.classList.toggle("btn-tonal", b !== btn);
+      });
       sendSurveyAction({ action: "uniform", value: Number(btn.dataset.surveyUniform) });
     });
   });
