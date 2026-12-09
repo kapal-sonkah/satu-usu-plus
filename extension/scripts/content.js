@@ -1,5 +1,5 @@
 // SATU USU Plus — Isolated content script
-// Bridges intercepted payloads to the service worker and handles survey autofill.
+// Bridges intercepted payloads to the service worker and handles single & batch survey autofill.
 const VALID_TYPES = new Set([
   "SATU_PLUS_KHS",
   "SATU_PLUS_PERIOD",
@@ -49,7 +49,6 @@ window.addEventListener("message", (event) => {
   window.addEventListener("popstate", check);
 })();
 
-// React/Ant Design compatible radio selection
 function clickRadio(el) {
   if (!el || el.checked) return;
   el.click();
@@ -91,8 +90,61 @@ function fillRandom(min, max) {
   return filled;
 }
 
+// Collect all pending "Isi Survei" links on KHS or Survey list pages
+function collectSurveyLinks() {
+  const links = [];
+  document.querySelectorAll('a[href*="/survei/"], a[href*="isi-survei"]').forEach((a) => {
+    const href = a.href;
+    if (href && !links.includes(href)) links.push(href);
+  });
+  return links;
+}
+
+// Auto-fill on load if a batch session is active in sessionStorage
+(function resumeBatchIfActive() {
+  if (!location.pathname.includes("/survei/")) return;
+  const raw = sessionStorage.getItem("satu_plus_batch_cfg");
+  if (!raw) return;
+  try {
+    const cfg = JSON.parse(raw);
+    const tryFill = () => {
+      const groups = document.querySelectorAll(".ant-radio-group");
+      if (!groups.length) return false;
+      if (cfg.mode === "random") fillRandom(cfg.min || 3, cfg.max || 4);
+      else fillUniform(cfg.value || 4);
+      fillEmptyFeedback();
+      return true;
+    };
+    if (!tryFill()) {
+      const obs = new MutationObserver(() => {
+        if (tryFill()) obs.disconnect();
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => obs.disconnect(), 8000);
+    }
+  } catch (_) {}
+})();
+
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.action === "url") return reply({ url: location.href });
+
+  if (msg?.action === "batch_all") {
+    const links = collectSurveyLinks();
+    sessionStorage.setItem("satu_plus_batch_cfg", JSON.stringify(msg.config || { mode: "random", min: 3, max: 4 }));
+    if (location.pathname.includes("/survei/")) {
+      const count = msg.config?.mode === "random"
+        ? fillRandom(msg.config.min || 3, msg.config.max || 4)
+        : fillUniform(msg.config?.value || 4);
+      fillEmptyFeedback();
+      return reply({ ok: true, count, linksFound: links.length, filledCurrent: true });
+    }
+    if (links.length) {
+      links.forEach((url) => window.open(url, "_blank"));
+      return reply({ ok: true, count: links.length, linksFound: links.length, openedTabs: true });
+    }
+    return reply({ ok: false, reason: "no_links" });
+  }
+
   if (!location.pathname.includes("/survei/")) return reply({ ok: false });
 
   let count = 0;
@@ -103,6 +155,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     count = fillRandom(msg.min, msg.max);
     fillEmptyFeedback();
   } else if (msg.action === "reset") {
+    sessionStorage.removeItem("satu_plus_batch_cfg");
     setTimeout(() => location.reload());
   }
   reply({ ok: true, count });

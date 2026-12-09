@@ -16,9 +16,16 @@
           <div class="brand-sub" id="wasm-badge">Rust/WASM • Local-first</div>
         </div>
       </div>
-      <div style="display: flex; align-items: center; gap: 6px;">
-        <button class="icon-btn" id="privacy-btn" title="Toggle Privacy Mode">Privacy</button>
-        <button class="icon-btn" id="settings-btn" title="Settings & Credits" aria-label="Settings">⚙</button>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button class="icon-btn" id="censor-btn" title="Censor Grades" aria-label="Censor Grades">
+          <!-- Eye Open (default) -->
+          <svg id="icon-eye-open" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <!-- Eye Closed (censored) -->
+          <svg id="icon-eye-closed" viewBox="0 0 24 24" style="display:none;"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+        </button>
+        <button class="icon-btn" id="settings-btn" title="Settings & Credits" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -35,7 +42,7 @@
             <div class="metric-value sensitive" id="metric-ipk">—</div>
           </div>
           <div class="metric">
-            <div class="metric-label">Credits</div>
+            <div class="metric-label" data-i18n="credits">Credits</div>
             <div class="metric-value" id="metric-sks">—</div>
           </div>
         </div>
@@ -49,30 +56,39 @@
         </div>
       </section>
 
-      <!-- Tab 2: Survey Autofill -->
+      <!-- Tab 2: Survey Autofill (Batch-First Hierarchy) -->
       <section class="panel" id="panel-survey">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Uniform Fill (1–4)</span>
+            <span class="card-title" data-i18n="batch_title">Batch Fill All Courses</span>
+            <span class="badge-count" id="pending-survey-badge">0 pending</span>
           </div>
-          <p class="course-meta" style="margin-bottom: 12px;">
-            Fills all Ant Design radio groups on the active SATU survey page and sets empty feedback fields to <code>-</code>.
+          <p class="course-meta" style="margin-bottom: 12px;" data-i18n="batch_desc">
+            Detects all pending "Isi Survei" links across your courses, opens each form, and auto-fills all radio groups &amp; empty feedback.
           </p>
-          <div class="btn-row">
+          <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+            <select class="grade-select" id="batch-mode" style="flex: 1; height: 40px;">
+              <option value="rand34" data-i18n="mode_rand34">Random 3–4 (Recommended)</option>
+              <option value="uni4" data-i18n="mode_uni4">Uniform 4 (All Agree)</option>
+              <option value="uni3" data-i18n="mode_uni3">Uniform 3</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" id="survey-batch-all" data-i18n="btn_batch_all">Fill All Pending Courses</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" data-i18n="single_title">Current Page Quick Fill</span>
+          </div>
+          <div class="btn-row" style="margin-bottom: 10px;">
             <button class="btn btn-tonal" data-survey-uniform="1">1</button>
             <button class="btn btn-tonal" data-survey-uniform="2">2</button>
             <button class="btn btn-tonal" data-survey-uniform="3">3</button>
             <button class="btn btn-primary" data-survey-uniform="4">4</button>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Randomized Fill</span>
-          </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn btn-primary btn-full" id="survey-rand-34">Random 3–4</button>
-            <button class="btn btn-tonal btn-full" id="survey-reset">Reset Form</button>
+            <button class="btn btn-tonal btn-full" id="survey-rand-34" data-i18n="btn_rand34">Random 3–4</button>
+            <button class="btn btn-tonal btn-full" id="survey-reset" data-i18n="btn_reset">Reset</button>
           </div>
         </div>
 
@@ -91,15 +107,15 @@
             <div class="metric-value sensitive" id="sim-ipk">—</div>
           </div>
           <div class="metric">
-            <div class="metric-label">Total SKS</div>
+            <div class="metric-label" data-i18n="total_sks">Total SKS</div>
             <div class="metric-value" id="sim-sks">0</div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Interactive Simulator</span>
-            <span class="brand-sub">Computed in Rust</span>
+            <span class="card-title" data-i18n="sim_title">Interactive Simulator</span>
+            <span class="brand-sub" data-i18n="sim_rust">Computed in Rust</span>
           </div>
           <div class="list" id="sim-list"></div>
         </div>
@@ -109,36 +125,46 @@
       <section class="panel" id="panel-calendar">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Academic Schedule</span>
-            <button class="icon-btn" id="export-ics-btn">Export .ics</button>
+            <span class="card-title" data-i18n="cal_title">Academic Schedule</span>
+            <button class="icon-btn pill-text" id="export-ics-btn" data-i18n="btn_export">Export .ics</button>
           </div>
           <div class="list" id="calendar-list"></div>
         </div>
       </section>
 
-      <!-- Settings & Credits Panel (toggled from topbar gear icon) -->
+      <!-- Settings & Credits Panel -->
       <section class="panel" id="panel-settings">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">About & Credits</span>
+            <span class="card-title" data-i18n="lang_title">Language</span>
+          </div>
+          <div class="segmented">
+            <button class="seg-btn active" data-lang="en">English</button>
+            <button class="seg-btn" data-lang="id">Bahasa Indonesia</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" data-i18n="about_title">About & Credits</span>
             <span class="brand-sub" id="settings-version">v0.1.0</span>
           </div>
           <div class="list">
             <div class="course-row">
               <div>
                 <div class="course-name">SATU USU Plus</div>
-                <div class="course-meta">Open-source Rust/WASM academic companion for USU students.</div>
+                <div class="course-meta" data-i18n="about_desc">Open-source Rust/WASM academic companion for USU students.</div>
               </div>
             </div>
             <div class="course-row">
               <div>
-                <div class="course-name">Maintained by Kapal Sonkah</div>
-                <div class="course-meta">Independent, non-profit open-source project under MIT License.</div>
+                <div class="course-name" data-i18n="credit_org">Maintained by Kapal Sonkah</div>
+                <div class="course-meta" data-i18n="credit_license">Independent, non-profit open-source project under MIT License.</div>
               </div>
             </div>
             <div class="course-row">
               <div>
-                <div class="course-name">Public Repository</div>
+                <div class="course-name" data-i18n="repo_title">Public Repository</div>
                 <div class="course-meta">
                   <a href="https://github.com/kapal-sonkah/satu-usu-plus" target="_blank" style="color: var(--md-primary); text-decoration: none;">github.com/kapal-sonkah/satu-usu-plus</a>
                 </div>
@@ -149,32 +175,40 @@
 
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Privacy & Data</span>
+            <span class="card-title" data-i18n="privacy_title">Privacy & Data</span>
           </div>
-          <p class="course-meta" style="margin-bottom: 12px;">
-            All KHS, schedule, and preference data stays locally in your browser (<code>chrome.storage.local</code>). Zero telemetry, zero external servers.
+          <p class="course-meta" style="margin-bottom: 12px;" data-i18n="privacy_desc">
+            All KHS, schedule, and preference data stays locally in your browser (chrome.storage.local). Zero telemetry, zero external servers.
           </p>
-          <button class="btn btn-tonal btn-full" id="clear-data-btn">Clear Local Cache</button>
+          <button class="btn btn-tonal btn-full" id="clear-data-btn" data-i18n="btn_clear">Clear Local Cache</button>
         </div>
       </section>
     </main>
 
     <nav class="navbar">
       <button class="nav-item active" data-tab="khs">
-        <span class="nav-pill">KHS</span>
-        <span>Grades</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </span>
+        <span data-i18n="nav_grades">Grades</span>
       </button>
       <button class="nav-item" data-tab="survey">
-        <span class="nav-pill">✓</span>
-        <span>Survey</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 12l2 2 4-4"/><path d="M9 7h6"/></svg>
+        </span>
+        <span data-i18n="nav_survey">Survey</span>
       </button>
       <button class="nav-item" data-tab="sim">
-        <span class="nav-pill">≈</span>
-        <span>Simulate</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        </span>
+        <span data-i18n="nav_sim">Simulate</span>
       </button>
       <button class="nav-item" data-tab="calendar">
-        <span class="nav-pill">Cal</span>
-        <span>Calendar</span>
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </span>
+        <span data-i18n="nav_cal">Calendar</span>
       </button>
     </nav>
   </div>

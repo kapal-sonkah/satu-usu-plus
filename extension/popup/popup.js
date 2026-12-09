@@ -10,8 +10,84 @@ const GRADES = [
   { code: "E", pts: 0.0 },
 ];
 
+const I18N = {
+  en: {
+    credits: "Credits",
+    batch_title: "Batch Fill All Courses",
+    batch_desc: 'Detects all pending "Isi Survei" links across your courses, opens each form, and auto-fills all radio groups & empty feedback.',
+    mode_rand34: "Random 3–4 (Recommended)",
+    mode_uni4: "Uniform 4 (All Agree)",
+    mode_uni3: "Uniform 3",
+    btn_batch_all: "Fill All Pending Courses",
+    single_title: "Current Page Quick Fill",
+    btn_rand34: "Random 3–4",
+    btn_reset: "Reset",
+    total_sks: "Total SKS",
+    sim_title: "Interactive Simulator",
+    sim_rust: "Computed in Rust",
+    cal_title: "Academic Schedule",
+    btn_export: "Export .ics",
+    lang_title: "Language",
+    about_title: "About & Credits",
+    about_desc: "Open-source Rust/WASM academic companion for USU students.",
+    credit_org: "Maintained by Kapal Sonkah",
+    credit_license: "Independent, non-profit open-source project under MIT License.",
+    repo_title: "Public Repository",
+    privacy_title: "Privacy & Data",
+    privacy_desc: "All KHS, schedule, and preference data stays locally in your browser (chrome.storage.local). Zero telemetry, zero external servers.",
+    btn_clear: "Clear Local Cache",
+    nav_grades: "Grades",
+    nav_survey: "Survey",
+    nav_sim: "Simulate",
+    nav_cal: "Calendar",
+    pending_badge: (n) => `${n} pending`,
+    courses_count: (n) => `${n} courses`,
+    status_batch_ok: (n) => `Opened & queued autofill for ${n} pending course surveys.`,
+    status_single_ok: (n) => `Filled ${n} questions cleanly.`,
+    status_open_satu: "Open a SATU USU KHS or survey page first.",
+    survey_required: "Survey",
+  },
+  id: {
+    credits: "SKS",
+    batch_title: "Isi Semua Survei Matkul",
+    batch_desc: 'Mendeteksi semua link "Isi Survei" yang belum diisi, membuka tiap form, lalu otomatis mengisi radio button & saran kosong.',
+    mode_rand34: "Acak 3–4 (Disarankan)",
+    mode_uni4: "Sama Semua: 4 (Setuju)",
+    mode_uni3: "Sama Semua: 3",
+    btn_batch_all: "Isi Semua Matkul Sekaligus",
+    single_title: "Isi Cepat Halaman Aktif",
+    btn_rand34: "Acak 3–4",
+    btn_reset: "Reset",
+    total_sks: "Total SKS",
+    sim_title: "Simulasi Nilai Interaktif",
+    sim_rust: "Dihitung di Rust",
+    cal_title: "Kalender Akademik",
+    btn_export: "Ekspor .ics",
+    lang_title: "Bahasa",
+    about_title: "Tentang & Kredit",
+    about_desc: "Pendamping akademik open-source berbasis Rust/WASM untuk mahasiswa USU.",
+    credit_org: "Dikelola oleh Kapal Sonkah",
+    credit_license: "Proyek open-source independen & non-profit berlisensi MIT.",
+    repo_title: "Repositori Publik",
+    privacy_title: "Privasi & Data",
+    privacy_desc: "Semua data KHS, jadwal, dan preferensi tersimpan lokal di browser (chrome.storage.local). Tanpa telemetri dan tanpa server luar.",
+    btn_clear: "Hapus Cache Lokal",
+    nav_grades: "Nilai",
+    nav_survey: "Survei",
+    nav_sim: "Simulasi",
+    nav_cal: "Kalender",
+    pending_badge: (n) => `${n} belum diisi`,
+    courses_count: (n) => `${n} matkul`,
+    status_batch_ok: (n) => `Berhasil membuka & menyiapkan autofill untuk ${n} survei matkul.`,
+    status_single_ok: (n) => `Berhasil mengisi ${n} pertanyaan.`,
+    status_open_satu: "Buka halaman KHS atau survei SATU USU dulu.",
+    survey_required: "Isi Survei",
+  },
+};
+
 let state = {
   privacy: false,
+  lang: "en",
   courses: [],
   simCourses: [],
   gpa: null,
@@ -22,18 +98,32 @@ let state = {
 
 async function boot() {
   await init();
-  const badge = document.getElementById("wasm-badge");
   const ver = version();
+  const badge = document.getElementById("wasm-badge");
   if (badge) badge.textContent = `Rust/WASM v${ver} • Local-first`;
   const settingsVer = document.getElementById("settings-version");
   if (settingsVer) settingsVer.textContent = `v${ver}`;
 
   setupNav();
   setupSettings();
-  setupPrivacy();
+  setupCensor();
   setupSurvey();
   setupCalendarExport();
   await loadStorage();
+}
+
+function applyLanguage(lang) {
+  state.lang = lang === "id" ? "id" : "en";
+  const dict = I18N[state.lang];
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    if (typeof dict[key] === "string") el.textContent = dict[key];
+  });
+  document.querySelectorAll("[data-lang]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === state.lang);
+  });
+  renderKhs();
+  updatePendingBadge();
 }
 
 function setupNav() {
@@ -49,18 +139,26 @@ function setupNav() {
 
 function setupSettings() {
   const btn = document.getElementById("settings-btn");
-  if (!btn) return;
-  btn.addEventListener("click", () => {
-    const panel = document.getElementById("panel-settings");
-    const opening = !panel.classList.contains("active");
-    if (opening) {
-      document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p === panel));
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-      document.querySelector('.nav-item[data-tab="khs"]')?.click();
-    }
+  if (btn) {
+    btn.addEventListener("click", () => {
+      const panel = document.getElementById("panel-settings");
+      const opening = !panel.classList.contains("active");
+      if (opening) {
+        document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p === panel));
+        btn.classList.add("active");
+      } else {
+        btn.classList.remove("active");
+        document.querySelector('.nav-item[data-tab="khs"]')?.click();
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-lang]").forEach((b) => {
+    b.addEventListener("click", () => {
+      applyLanguage(b.dataset.lang);
+      chrome.storage.local.set({ lang: state.lang });
+    });
   });
 
   document.getElementById("clear-data-btn")?.addEventListener("click", () => {
@@ -69,12 +167,22 @@ function setupSettings() {
   });
 }
 
-function setupPrivacy() {
-  const btn = document.getElementById("privacy-btn");
-  btn.addEventListener("click", () => {
+function syncCensorUI() {
+  document.getElementById("app").classList.toggle("privacy-blur", state.privacy);
+  const btn = document.getElementById("censor-btn");
+  btn?.classList.toggle("active", state.privacy);
+  const openIcon = document.getElementById("icon-eye-open");
+  const closedIcon = document.getElementById("icon-eye-closed");
+  if (openIcon && closedIcon) {
+    openIcon.style.display = state.privacy ? "none" : "block";
+    closedIcon.style.display = state.privacy ? "block" : "none";
+  }
+}
+
+function setupCensor() {
+  document.getElementById("censor-btn")?.addEventListener("click", () => {
     state.privacy = !state.privacy;
-    document.getElementById("app").classList.toggle("privacy-blur", state.privacy);
-    btn.classList.toggle("active", state.privacy);
+    syncCensorUI();
     chrome.storage.local.set({ privacyMode: state.privacy });
   });
 }
@@ -85,35 +193,48 @@ function showSurveyStatus(text) {
   el.style.display = "block";
 }
 
-function sendSurveyAction(payload) {
+function sendSurveyAction(payload, isBatch = false) {
+  const dict = I18N[state.lang];
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const tab = tabs && tabs[0];
-    if (!tab) return showSurveyStatus("No active SATU tab detected.");
+    if (!tab) return showSurveyStatus(dict.status_open_satu);
     chrome.tabs.sendMessage(tab.id, payload, (res) => {
       if (chrome.runtime.lastError || !res?.ok) {
-        return showSurveyStatus("Open a SATU USU survey page first.");
+        return showSurveyStatus(dict.status_open_satu);
       }
-      showSurveyStatus(`Filled ${res.count ?? 0} questions cleanly.`);
+      if (isBatch) showSurveyStatus(dict.status_batch_ok(res.count ?? 0));
+      else showSurveyStatus(dict.status_single_ok(res.count ?? 0));
     });
   });
 }
 
 function setupSurvey() {
+  document.getElementById("survey-batch-all")?.addEventListener("click", () => {
+    const modeVal = document.getElementById("batch-mode")?.value || "rand34";
+    const config =
+      modeVal === "uni4"
+        ? { mode: "uniform", value: 4 }
+        : modeVal === "uni3"
+        ? { mode: "uniform", value: 3 }
+        : { mode: "random", min: 3, max: 4 };
+    sendSurveyAction({ action: "batch_all", config }, true);
+  });
+
   document.querySelectorAll("[data-survey-uniform]").forEach((btn) => {
     btn.addEventListener("click", () => {
       sendSurveyAction({ action: "uniform", value: Number(btn.dataset.surveyUniform) });
     });
   });
-  document.getElementById("survey-rand-34").addEventListener("click", () => {
+  document.getElementById("survey-rand-34")?.addEventListener("click", () => {
     sendSurveyAction({ action: "random", min: 3, max: 4 });
   });
-  document.getElementById("survey-reset").addEventListener("click", () => {
+  document.getElementById("survey-reset")?.addEventListener("click", () => {
     sendSurveyAction({ action: "reset" });
   });
 }
 
 function setupCalendarExport() {
-  document.getElementById("export-ics-btn").addEventListener("click", () => {
+  document.getElementById("export-ics-btn")?.addEventListener("click", () => {
     const tuples = state.calendar.map((ev) => [ev.title, ev.start, ev.end]);
     const ics = generate_ics(JSON.stringify(tuples));
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
@@ -127,12 +248,9 @@ function setupCalendarExport() {
 }
 
 async function loadStorage() {
-  const store = await chrome.storage.local.get(["khsData", "privacyMode", "previewCalendar"]);
-  if (store.privacyMode) {
-    state.privacy = true;
-    document.getElementById("app").classList.add("privacy-blur");
-    document.getElementById("privacy-btn").classList.add("active");
-  }
+  const store = await chrome.storage.local.get(["khsData", "privacyMode", "lang", "previewCalendar"]);
+  state.privacy = Boolean(store.privacyMode);
+  syncCensorUI();
 
   const khs = store.khsData?.data;
   if (khs && Array.isArray(khs.course_classes)) {
@@ -154,14 +272,21 @@ async function loadStorage() {
     { title: "Final Grading Window", start: "2026-12-19", end: "2026-12-30" },
   ];
 
-  renderKhs();
+  applyLanguage(store.lang || "en");
   renderSim();
   renderCalendar();
 }
 
+function updatePendingBadge() {
+  const pending = state.courses.filter((c) => !c.grade_code || c.survey_pending).length;
+  const el = document.getElementById("pending-survey-badge");
+  if (el) el.textContent = I18N[state.lang].pending_badge(pending);
+}
+
 function renderKhs() {
+  const dict = I18N[state.lang];
   document.getElementById("semester-label").textContent = state.semesterName;
-  document.getElementById("course-count").textContent = `${state.courses.length} courses`;
+  document.getElementById("course-count").textContent = dict.courses_count(state.courses.length);
   const totalSks = state.courses.reduce((acc, c) => acc + Number(c.credits || 0), 0);
   document.getElementById("metric-ips").textContent = state.gpa != null ? Number(state.gpa).toFixed(2) : "—";
   document.getElementById("metric-ipk").textContent = state.cgpa != null ? Number(state.cgpa).toFixed(2) : "—";
@@ -170,7 +295,7 @@ function renderKhs() {
   const list = document.getElementById("khs-list");
   list.innerHTML = "";
   if (!state.courses.length) {
-    list.innerHTML = `<div class="course-meta">Open your KHS page on satu.usu.ac.id to sync grades locally.</div>`;
+    list.innerHTML = `<div class="course-meta">${dict.status_open_satu}</div>`;
     return;
   }
   for (const c of state.courses) {
@@ -178,7 +303,7 @@ function renderKhs() {
     row.className = "course-row";
     const grade = c.grade_code
       ? `<span class="grade-pill sensitive">${c.grade_code}</span>`
-      : `<span class="grade-pill pending">${c.finalization ? "Finalized" : "Pending"}</span>`;
+      : `<span class="grade-pill pending">${c.survey_pending ? dict.survey_required : "Pending"}</span>`;
     row.innerHTML = `
       <div>
         <div class="course-name">${c.course_name}</div>
