@@ -365,15 +365,26 @@ function sendSurveyAction(payload, isBatch = false) {
   });
 }
 
+function getFeedbackText() {
+  const val = document.getElementById("survey-feedback-input")?.value?.trim();
+  return val || "-";
+}
+
 function setupSurvey() {
+  const fbInput = document.getElementById("survey-feedback-input");
+  fbInput?.addEventListener("input", () => {
+    chrome.storage.local.set({ surveyFeedback: fbInput.value });
+  });
+
   document.getElementById("survey-batch-all")?.addEventListener("click", () => {
     const modeVal = document.getElementById("batch-mode")?.value || "rand34";
+    const feedback = getFeedbackText();
     const config =
       modeVal === "uni4"
-        ? { mode: "uniform", value: 4 }
+        ? { mode: "uniform", value: 4, feedback }
         : modeVal === "uni3"
-        ? { mode: "uniform", value: 3 }
-        : { mode: "random", min: 3, max: 4 };
+        ? { mode: "uniform", value: 3, feedback }
+        : { mode: "random", min: 3, max: 4, feedback };
     sendSurveyAction({ action: "batch_all", config }, true);
   });
 
@@ -384,11 +395,11 @@ function setupSurvey() {
         b.classList.toggle("btn-primary", b === btn);
         b.classList.toggle("btn-tonal", b !== btn);
       });
-      sendSurveyAction({ action: "uniform", value: Number(btn.dataset.surveyUniform) });
+      sendSurveyAction({ action: "uniform", value: Number(btn.dataset.surveyUniform), feedback: getFeedbackText() });
     });
   });
   document.getElementById("survey-rand-34")?.addEventListener("click", () => {
-    sendSurveyAction({ action: "random", min: 3, max: 4 });
+    sendSurveyAction({ action: "random", min: 3, max: 4, feedback: getFeedbackText() });
   });
   document.getElementById("survey-reset")?.addEventListener("click", () => {
     sendSurveyAction({ action: "reset" });

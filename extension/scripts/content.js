@@ -54,12 +54,13 @@ function clickRadio(el) {
   el.click();
 }
 
-function fillEmptyFeedback() {
+function fillFeedback(text = "-") {
+  const value = (text && String(text).trim()) || "-";
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
   document.querySelectorAll("textarea").forEach((el) => {
-    if (el.value.trim() !== "") return;
-    setter.call(el, "-");
+    setter.call(el, value);
     el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
 
@@ -112,7 +113,7 @@ function collectSurveyLinks() {
       if (!groups.length) return false;
       if (cfg.mode === "random") fillRandom(cfg.min || 3, cfg.max || 4);
       else fillUniform(cfg.value || 4);
-      fillEmptyFeedback();
+      fillFeedback(cfg.feedback);
       return true;
     };
     if (!tryFill()) {
@@ -135,7 +136,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       const count = msg.config?.mode === "random"
         ? fillRandom(msg.config.min || 3, msg.config.max || 4)
         : fillUniform(msg.config?.value || 4);
-      fillEmptyFeedback();
+      fillFeedback(msg.config?.feedback);
       return reply({ ok: true, count, linksFound: links.length, filledCurrent: true });
     }
     if (links.length) {
@@ -150,10 +151,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   let count = 0;
   if (msg.action === "uniform") {
     count = fillUniform(msg.value);
-    fillEmptyFeedback();
+    fillFeedback(msg.feedback);
   } else if (msg.action === "random") {
     count = fillRandom(msg.min, msg.max);
-    fillEmptyFeedback();
+    fillFeedback(msg.feedback);
   } else if (msg.action === "reset") {
     sessionStorage.removeItem("satu_plus_batch_cfg");
     setTimeout(() => location.reload());

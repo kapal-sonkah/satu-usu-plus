@@ -63,12 +63,13 @@
           <p class="course-meta" style="margin-bottom: 12px;" data-i18n="batch_desc">
             Detects all pending "Isi Survei" links across your courses, opens each form, and auto-fills all radio groups &amp; empty feedback.
           </p>
-          <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-            <select class="grade-select" id="batch-mode" style="flex: 1; height: 40px;">
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
+            <select class="grade-select" id="batch-mode" style="width: 100%; height: 40px;">
               <option value="rand34" data-i18n="mode_rand34">Random 3–4 (Recommended)</option>
               <option value="uni4" data-i18n="mode_uni4">Uniform 4 (All Agree)</option>
               <option value="uni3" data-i18n="mode_uni3">Uniform 3</option>
             </select>
+            <input type="text" id="survey-feedback-input" class="grade-select" style="width: 100%; height: 40px; border-radius: 14px; font-weight: 400;" placeholder="Saran Perbaikan (default: -)" value="-" />
           </div>
           <button class="btn btn-primary btn-full" id="survey-batch-all" data-i18n="btn_batch_all">Fill All Pending Courses</button>
         </div>
