@@ -134,8 +134,8 @@ body {
 
 .segmented {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
   background: var(--md-surface-2);
   border: 1px solid var(--md-outline);
   border-radius: var(--radius-pill);

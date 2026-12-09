@@ -11,27 +11,30 @@ const GRADES = [
 ];
 
 const CAL_CATEGORIES = [
-  { key: "libur", color: "#ef4444", en: "Holidays & Leave", id: "Libur & Cuti", defaultOn: true },
-  { key: "kuliah", color: "#22c55e", en: "Lectures & Exams", id: "Perkuliahan & Ujian", defaultOn: true },
-  { key: "registrasi", color: "#60a5fa", en: "Registration & KRS", id: "Registrasi & KRS", defaultOn: false },
-  { key: "wisuda", color: "#c084fc", en: "Dies Natalis & Graduation", id: "Dies Natalis & Wisuda", defaultOn: false },
-  { key: "antara", color: "#f59e0b", en: "Short Semester", id: "Semester Antara", defaultOn: false },
-  { key: "mbkm", color: "#2dd4bf", en: "MBKM", id: "MBKM", defaultOn: false },
+  { key: "libur", color: "#ef4444", en: "Holidays & Leave", id: "Libur & Cuti", mdn: "Libur & Cuti", defaultOn: true },
+  { key: "kuliah", color: "#22c55e", en: "Lectures & Exams", id: "Perkuliahan & Ujian", mdn: "Kuliah & Ujian", defaultOn: true },
+  { key: "registrasi", color: "#60a5fa", en: "Registration & KRS", id: "Registrasi & KRS", mdn: "Registrasi & KRS", defaultOn: false },
+  { key: "wisuda", color: "#c084fc", en: "Dies Natalis & Graduation", id: "Dies Natalis & Wisuda", mdn: "Dies Natalis & Wisuda", defaultOn: false },
+  { key: "antara", color: "#f59e0b", en: "Short Semester", id: "Semester Antara", mdn: "Semester Antara", defaultOn: false },
+  { key: "mbkm", color: "#2dd4bf", en: "MBKM", id: "MBKM", mdn: "MBKM", defaultOn: false },
 ];
 
 const MONTHS = {
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   id: ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
+  mdn: ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"],
 };
 
 const SHORT_MONTHS = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
+  mdn: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
 };
 
 const WEEKDAYS = {
   en: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
   id: ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"],
+  mdn: ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"],
 };
 
 const I18N = {
@@ -121,6 +124,50 @@ const I18N = {
     status_single_ok: (n, val) => (val ? `Berhasil mengisi ${n} pertanyaan dengan nilai ${val}.` : `Berhasil mengisi ${n} pertanyaan.`),
     status_reset_ok: "Form berhasil di-reset.",
     status_open_satu: "Buka halaman KHS atau survei SATU USU dulu.",
+    survey_required: "Isi Survei",
+  },
+  mdn: {
+    credits: "SKS",
+    batch_title: "Isi Semua Survei Matkul",
+    batch_desc: 'Cari semua link "Isi Survei" yang belum diisi, buka tiap form, terus otomatis isi radio button sama saran kosong.',
+    mode_rand34: "Acak 3–4 (Paling Pas)",
+    mode_uni4: "Sama Semua: 4 (Setuju Kali)",
+    mode_uni3: "Sama Semua: 3",
+    btn_batch_all: "Isi Semua Matkul Sekalian",
+    single_title: "Isi Cepat Halaman Ini",
+    btn_rand34: "Acak 3–4",
+    btn_reset: "Ulang",
+    total_sks: "Total SKS",
+    sim_title: "Coba-coba Nilai",
+    sim_rust: "Dihitung pake Rust",
+    btn_refresh_cal: "Tarik Ulang Data",
+    btn_export: "Ekspor .ics",
+    cal_filters: "Kategori",
+    cal_upcoming: "Agenda Kedepannya",
+    ongoing_kicker: "LAGI JALAN",
+    ongoing_tag: "lagi jalan",
+    today_tag: "HARI INI",
+    ends_left: (d, n) => `habis ${d} · <strong>${n} hari lagi</strong>`,
+    past_label: (n) => `Udah lewat (${n})`,
+    lang_title: "Bahasa",
+    about_title: "Tentang & Kredit",
+    about_desc: "Teman kuliah open-source pake Rust/WASM buat anak USU.",
+    credit_org: "Dibuat sama Kapal Sonkah",
+    credit_license: "Proyek open-source independen & non-profit, lisensi MIT.",
+    repo_title: "Repo Publik",
+    privacy_title: "Privasi & Data",
+    privacy_desc: "Semua data KHS sama jadwal disimpan lokal di browser kau (chrome.storage.local). Gak ada kirim-kirim ke server luar.",
+    btn_clear: "Bersihkan Cache Lokal",
+    nav_grades: "Nilai",
+    nav_survey: "Survei",
+    nav_sim: "Simulasi",
+    nav_cal: "Kalender",
+    pending_badge: (n) => `${n} belum diisi`,
+    courses_count: (n) => `${n} matkul`,
+    status_batch_ok: (n) => `Aman, udah dibuka & disiapin autofill buat ${n} survei matkul.`,
+    status_single_ok: (n, val) => (val ? `Aman, ${n} pertanyaan udah diisi nilai ${val}.` : `Aman, ${n} pertanyaan udah terisi.`),
+    status_reset_ok: "Form udah diulang.",
+    status_open_satu: "Buka dulu halaman KHS atau survei SATU USU ya.",
     survey_required: "Isi Survei",
   },
 };
@@ -221,7 +268,7 @@ async function boot() {
 }
 
 function applyLanguage(lang) {
-  state.lang = lang === "id" ? "id" : "en";
+  state.lang = I18N[lang] ? lang : "en";
   const dict = I18N[state.lang];
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.dataset.i18n;
