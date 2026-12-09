@@ -16,7 +16,10 @@
           <div class="brand-sub" id="wasm-badge">Rust/WASM • Local-first</div>
         </div>
       </div>
-      <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <button class="icon-btn" id="refresh-data-btn" title="Refresh Data" aria-label="Refresh Data">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
         <button class="icon-btn" id="censor-btn" title="Censor Grades" aria-label="Censor Grades">
           <!-- Eye Open (default) -->
           <svg id="icon-eye-open" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -166,6 +169,25 @@
         </div>
       </section>
 
+      <!-- Tab 5: Student Profile & Detailed Classes -->
+      <section class="panel" id="panel-profile">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" data-i18n="profile_title">Student Profile</span>
+          </div>
+          <div class="course-name sensitive" id="profile-name" style="font-size: 16px; font-weight: 700;">—</div>
+          <div class="course-meta sensitive" id="profile-nim-major" style="margin-top: 2px;">—</div>
+          <div class="course-meta" id="profile-sem-meta" style="margin-top: 6px;">—</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" data-i18n="profile_classes">Courses, Lecturers & Rooms</span>
+          </div>
+          <div class="list" id="profile-classes-list"></div>
+        </div>
+      </section>
+
       <!-- Settings & Credits Panel -->
       <section class="panel" id="panel-settings">
         <div class="card">
@@ -244,6 +266,12 @@
           <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         </span>
         <span data-i18n="nav_cal">Calendar</span>
+      </button>
+      <button class="nav-item" data-tab="profile">
+        <span class="nav-pill">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span data-i18n="nav_profile">Profile</span>
       </button>
     </nav>
   </div>
