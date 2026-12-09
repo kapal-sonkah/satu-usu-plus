@@ -74,6 +74,9 @@ const I18N = {
     nav_survey: "Survey",
     nav_sim: "Simulate",
     nav_cal: "Calendar",
+    nav_profile: "Profile",
+    profile_title: "Student Profile",
+    profile_classes: "Courses, Lecturers & Rooms",
     pending_badge: (n) => `${n} pending`,
     courses_count: (n) => `${n} courses`,
     status_batch_ok: (n) => `Opened & queued autofill for ${n} pending course surveys.`,
@@ -118,6 +121,9 @@ const I18N = {
     nav_survey: "Survei",
     nav_sim: "Simulasi",
     nav_cal: "Kalender",
+    nav_profile: "Profil",
+    profile_title: "Profil Mahasiswa",
+    profile_classes: "Mata Kuliah, Dosen & Ruang",
     pending_badge: (n) => `${n} belum diisi`,
     courses_count: (n) => `${n} matkul`,
     status_batch_ok: (n) => `Berhasil membuka & menyiapkan autofill untuk ${n} survei matkul.`,
@@ -162,6 +168,9 @@ const I18N = {
     nav_survey: "Survei",
     nav_sim: "Simulasi",
     nav_cal: "Kalender",
+    nav_profile: "Profil",
+    profile_title: "Profil Mahasiswa",
+    profile_classes: "Matkul, Dosen & Ruangan",
     pending_badge: (n) => `${n} belum diisi`,
     courses_count: (n) => `${n} matkul`,
     status_batch_ok: (n) => `Aman, udah dibuka & disiapin autofill buat ${n} survei matkul.`,
@@ -180,6 +189,9 @@ let state = {
   simCourses: [],
   gpa: null,
   cgpa: null,
+  studentName: "",
+  nim: "",
+  major: "",
   semesterName: "Current Semester",
   calTitle: "Kalender Akademik USU",
   calAy: "",
@@ -261,6 +273,7 @@ async function boot() {
 
   setupNav();
   setupSettings();
+  setupRefreshData();
   setupCensor();
   setupSurvey();
   setupCalendarControls();
@@ -278,6 +291,7 @@ function applyLanguage(lang) {
     btn.classList.toggle("active", btn.dataset.lang === state.lang);
   });
   renderKhs();
+  renderProfile();
   updatePendingBadge();
   renderCalendar();
 }
@@ -333,6 +347,27 @@ function syncCensorUI() {
     openIcon.style.display = state.privacy ? "none" : "block";
     closedIcon.style.display = state.privacy ? "block" : "none";
   }
+}
+
+function setupRefreshData() {
+  const btn = document.getElementById("refresh-data-btn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    btn.classList.add("active");
+    chrome.runtime.sendMessage({ type: "SATU_PLUS_REFRESH_CALENDAR" }, () => {
+      void chrome.runtime.lastError;
+    });
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs && tabs[0];
+      if (tab && tab.url && tab.url.includes("satu.usu.ac.id") && chrome.tabs.reload) {
+        chrome.tabs.reload(tab.id);
+      }
+      setTimeout(() => {
+        loadStorage();
+        btn.classList.remove("active");
+      }, 600);
+    });
+  });
 }
 
 function setupCensor() {
@@ -455,6 +490,9 @@ async function loadStorage() {
   const khs = store.khsData?.data;
   if (khs && Array.isArray(khs.course_classes)) {
     state.semesterName = khs.semester_name || "Current Semester";
+    state.studentName = khs.student_name || khs.name || "Mahasiswa USU";
+    state.nim = khs.nim || "";
+    state.major = khs.major || khs.study_program || "";
     state.gpa = khs.gpa ?? null;
     state.cgpa = khs.cgpa ?? null;
     state.courses = khs.course_classes;
@@ -549,6 +587,48 @@ function renderSim() {
   });
 
   recalcSim();
+}
+
+function renderProfile() {
+  const nameEl = document.getElementById("profile-name");
+  const nimEl = document.getElementById("profile-nim-major");
+  const semEl = document.getElementById("profile-sem-meta");
+  const list = document.getElementById("profile-classes-list");
+  if (!nameEl || !list) return;
+
+  nameEl.textContent = state.studentName || "Mahasiswa USU";
+  nimEl.textContent = [state.nim, state.major].filter(Boolean).join(" · ") || "satu.usu.ac.id";
+  const totalSks = state.courses.reduce((acc, c) => acc + Number(c.credits || 0), 0);
+  semEl.textContent = `${state.semesterName} · ${totalSks} SKS`;
+
+  list.innerHTML = "";
+  if (!state.courses.length) {
+    list.innerHTML = `<div class="course-meta">${I18N[state.lang].status_open_satu}</div>`;
+    return;
+  }
+
+  for (const c of state.courses) {
+    const lecturers = Array.isArray(c.lecturers)
+      ? c.lecturers.join(", ")
+      : c.lecturer || c.dosen || "—";
+    const room = c.room || c.building_location || "—";
+    const schedule = c.schedule || "—";
+    const code = c.course_code ? `${c.course_code} · ` : "";
+    const cls = c.class_name ? ` · Kelas ${c.class_name}` : "";
+
+    const row = document.createElement("div");
+    row.className = "course-row";
+    row.style.flexDirection = "column";
+    row.style.alignItems = "flex-start";
+    row.style.gap = "4px";
+    row.innerHTML = `
+      <div class="course-name">${c.course_name}</div>
+      <div class="course-meta">${code}${c.credits} SKS${cls}</div>
+      <div class="course-meta">🕒 ${schedule} &middot; 🏫 ${room}</div>
+      <div class="course-meta">👤 ${lecturers}</div>
+    `;
+    list.appendChild(row);
+  }
 }
 
 function renderCalendar() {
