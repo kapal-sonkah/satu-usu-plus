@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SATU USU Plus — Preview</title>
+  <script src="popup/chrome-mock.js"></script>
+  <link rel="stylesheet" href="popup/popup.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">S+</div>
+        <div>
+          <div class="brand-title">SATU USU Plus</div>
+          <div class="brand-sub" id="wasm-badge">Loading Rust/WASM…</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="privacy-btn" title="Toggle Privacy Mode">Privacy</button>
+    </header>
+
+    <main class="content">
+      <section class="panel active" id="panel-khs">
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">IPS</div>
+            <div class="metric-value accent sensitive" id="metric-ips">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">IPK</div>
+            <div class="metric-value sensitive" id="metric-ipk">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Credits</div>
+            <div class="metric-value" id="metric-sks">—</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="semester-label">Current Semester</span>
+            <span class="brand-sub" id="course-count">0 courses</span>
+          </div>
+          <div class="list" id="khs-list"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-survey">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Uniform Fill (1–4)</span>
+          </div>
+          <p class="course-meta" style="margin-bottom: 12px;">
+            Fills all Ant Design radio groups on the active SATU survey page and sets empty feedback fields to <code>-</code>.
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-tonal" data-survey-uniform="1">1</button>
+            <button class="btn btn-tonal" data-survey-uniform="2">2</button>
+            <button class="btn btn-tonal" data-survey-uniform="3">3</button>
+            <button class="btn btn-primary" data-survey-uniform="4">4</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Randomized Fill</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-primary btn-full" id="survey-rand-34">Random 3–4</button>
+            <button class="btn btn-tonal btn-full" id="survey-reset">Reset Form</button>
+          </div>
+        </div>
+
+        <div class="status-banner" id="survey-status" style="display: none;"></div>
+      </section>
+
+      <section class="panel" id="panel-sim">
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Sim IPS</div>
+            <div class="metric-value accent sensitive" id="sim-ips">0.00</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Sim IPK</div>
+            <div class="metric-value sensitive" id="sim-ipk">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Total SKS</div>
+            <div class="metric-value" id="sim-sks">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Interactive Simulator</span>
+            <span class="brand-sub">Computed in Rust</span>
+          </div>
+          <div class="list" id="sim-list"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-calendar">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Academic Schedule</span>
+            <button class="icon-btn" id="export-ics-btn">Export .ics</button>
+          </div>
+          <div class="list" id="calendar-list"></div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <a href="https://github.com/kapal-sonkah/satu-usu-plus" target="_blank">Kapal Sonkah</a>
+        &middot; Open Source (MIT)
+      </footer>
+    </main>
+
+    <nav class="navbar">
+      <button class="nav-item active" data-tab="khs">
+        <span class="nav-pill">KHS</span>
+        <span>Grades</span>
+      </button>
+      <button class="nav-item" data-tab="survey">
+        <span class="nav-pill">✓</span>
+        <span>Survey</span>
+      </button>
+      <button class="nav-item" data-tab="sim">
+        <span class="nav-pill">≈</span>
+        <span>Simulate</span>
+      </button>
+      <button class="nav-item" data-tab="calendar">
+        <span class="nav-pill">Cal</span>
+        <span>Calendar</span>
+      </button>
+    </nav>
+  </div>
+
+  <script type="module" src="popup/popup.js"></script>
+</body>
+</html>

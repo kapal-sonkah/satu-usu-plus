@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "SATU USU Plus",
+  "version": "0.1.0",
+  "description": "Open-source Rust/WASM academic companion for Universitas Sumatera Utara students. Local-first KHS tracking, GPA simulation, academic calendar, and survey autofill.",
+  "author": "Kapal Sonkah",
+  "homepage_url": "https://github.com/kapal-sonkah/satu-usu-plus",
+  "permissions": ["storage", "notifications"],
+  "host_permissions": [
+    "https://konten.usu.ac.id/*",
+    "https://www.usu.ac.id/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "action": {
+    "default_title": "SATU USU Plus"
+  },
+  "background": {
+    "service_worker": "scripts/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://satu.usu.ac.id/*"],
+      "js": ["scripts/inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://satu.usu.ac.id/*"],
+      "js": ["scripts/content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
