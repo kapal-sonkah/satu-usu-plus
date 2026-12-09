@@ -608,13 +608,21 @@ function renderProfile() {
   }
 
   for (const c of state.courses) {
-    const lecturers = Array.isArray(c.lecturers)
-      ? c.lecturers.join(", ")
-      : c.lecturer || c.dosen || "—";
+    const isSkipLecturers = /kerja\s*praktek|magang|tugas\s*akhir/i.test(c.course_name || "");
+    const lecturerList = isSkipLecturers
+      ? []
+      : Array.isArray(c.lecturers)
+      ? c.lecturers
+      : typeof (c.lecturer || c.dosen) === "string"
+      ? (c.lecturer || c.dosen).split(/,\s*(?=(?:Dr\.|Prof\.|Ir\.|[A-Z]))/).map((s) => s.trim()).filter(Boolean)
+      : [];
     const room = c.room || c.building_location || "—";
     const schedule = c.schedule || "—";
     const code = c.course_code ? `${c.course_code} · ` : "";
     const cls = c.class_name ? ` · Kelas ${c.class_name}` : "";
+    const lecturersHtml = lecturerList
+      .map((name) => `<div class="course-meta">👤 ${name}</div>`)
+      .join("");
 
     const row = document.createElement("div");
     row.className = "course-row";
@@ -625,7 +633,7 @@ function renderProfile() {
       <div class="course-name">${c.course_name}</div>
       <div class="course-meta">${code}${c.credits} SKS${cls}</div>
       <div class="course-meta">🕒 ${schedule} &middot; 🏫 ${room}</div>
-      <div class="course-meta">👤 ${lecturers}</div>
+      ${lecturersHtml}
     `;
     list.appendChild(row);
   }
